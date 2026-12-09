@@ -45,9 +45,9 @@ use Psr\Log\NullLogger;
 )]
 class ReportCommand extends Command
 {
-    private const MAGENTO2_SECURITY_DISABLED = '/\/\/\s*phpcs:disable\s+Magento2\.Security\.InsecureFunction\.FoundWithAlternative(?:\s|$)/';
-    private const MAGENTO2_SECURITY_ENABLE = '/\/\/\s*phpcs:enable\s+Magento2\.Security\.InsecureFunction\.FoundWithAlternative(?:\s|$)/';
-    private const MAGENTO2_SECURITY_IGNORE_NEXT_LINE = '/\/\/\s*phpcs:ignore\s+Magento2\.Security\.InsecureFunction\.FoundWithAlternative(?:\s|$)/';
+    private const ACQC_SECURITY_CHECK_DISABLED = '/\/\/\s*acqc:disabled\s+Security(?:\s|$)/';
+    private const ACQC_SECURITY_CHECK_ENABLE = '/\/\/\s*acqc:enable\s+Security(?:\s|$)/';
+    private const ACQC_SECURITY_CHECK_IGNORE_NEXT_LINE = '/\/\/\s*acqc:ignore\s+Security(?:\s|$)/';
 
     private ConfigManager $configManager;
     private PredictiveAnalytics $predictiveAnalytics;
@@ -733,9 +733,9 @@ Generate comprehensive quality reports in multiple formats for different audienc
             $previousLine = $lines[$lineIndex - 1] ?? '';
             $lineNumber = $lineIndex + 1; // Convert to 1-based indexing
 
-            if (preg_match(self::MAGENTO2_SECURITY_DISABLED, $line)) {
+            if (preg_match(self::ACQC_SECURITY_CHECK_DISABLED, $line)) {
                 $securityChecksDisabled = true;
-            } elseif (preg_match(self::MAGENTO2_SECURITY_ENABLE, $line)) {
+            } elseif (preg_match(self::ACQC_SECURITY_CHECK_ENABLE, $line)) {
                 $securityChecksDisabled = false;
             }
             
@@ -743,7 +743,7 @@ Generate comprehensive quality reports in multiple formats for different audienc
             $this->checkMagentoViolationsWithModule($line, $lineNumber, $filePath, $violations, $moduleName, $modulePath);
             
             // 2. SECURITY VIOLATIONS
-            if (!$securityChecksDisabled && !preg_match(self::MAGENTO2_SECURITY_IGNORE_NEXT_LINE, $previousLine)) {
+            if (!$securityChecksDisabled && !preg_match(self::ACQC_SECURITY_CHECK_IGNORE_NEXT_LINE, $previousLine)) {
                 $this->checkSecurityViolationsWithModule($line, $lineNumber, $filePath, $violations, $moduleName, $modulePath);
             }
             
