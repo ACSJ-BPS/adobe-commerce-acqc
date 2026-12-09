@@ -45,6 +45,10 @@ use Psr\Log\NullLogger;
 )]
 class ReportCommand extends Command
 {
+    private const ACQC_SECURITY_CHECK_DISABLED = '/\/\/\s*acqc:disabled\s+Security(?:\s|$)/';
+    private const ACQC_SECURITY_CHECK_ENABLE = '/\/\/\s*acqc:enable\s+Security(?:\s|$)/';
+    private const ACQC_SECURITY_CHECK_IGNORE_NEXT_LINE = '/\/\/\s*acqc:ignore\s+Security(?:\s|$)/';
+
     private ConfigManager $configManager;
     private PredictiveAnalytics $predictiveAnalytics;
     private array $generators = [];
@@ -723,15 +727,25 @@ Generate comprehensive quality reports in multiple formats for different audienc
     private function checkForComprehensiveViolationsWithModule(string $content, string $filePath, array &$violations, string $moduleName, string $modulePath): void
     {
         $lines = explode("\n", $content);
+        $securityChecksDisabled = false;
         
-        foreach ($lines as $lineNumber => $line) {
-            $lineNumber++; // Convert to 1-based indexing
+        foreach ($lines as $lineIndex => $line) {
+            $previousLine = $lines[$lineIndex - 1] ?? '';
+            $lineNumber = $lineIndex + 1; // Convert to 1-based indexing
+
+            if (preg_match(self::ACQC_SECURITY_CHECK_DISABLED, $line)) {
+                $securityChecksDisabled = true;
+            } elseif (preg_match(self::ACQC_SECURITY_CHECK_ENABLE, $line)) {
+                $securityChecksDisabled = false;
+            }
             
             // 1. MAGENTO 2 SPECIFIC VIOLATIONS
             $this->checkMagentoViolationsWithModule($line, $lineNumber, $filePath, $violations, $moduleName, $modulePath);
             
             // 2. SECURITY VIOLATIONS
-            $this->checkSecurityViolationsWithModule($line, $lineNumber, $filePath, $violations, $moduleName, $modulePath);
+            if (!$securityChecksDisabled && !preg_match(self::ACQC_SECURITY_CHECK_IGNORE_NEXT_LINE, $previousLine)) {
+                $this->checkSecurityViolationsWithModule($line, $lineNumber, $filePath, $violations, $moduleName, $modulePath);
+            }
             
             // 3. PERFORMANCE VIOLATIONS
             $this->checkPerformanceViolationsWithModule($line, $lineNumber, $filePath, $violations, $moduleName, $modulePath);
